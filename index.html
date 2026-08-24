@@ -3,212 +3,197 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AURA 3D · Logo Studio</title>
+<title>Pufferfish</title>
 <style>
+  /* ------------------------------------------------------------------
+     Monolith. Black, one red, wide caps, hard rectangles.
+     No gradients, no glass, no rounded corners, no shadows.
+     ------------------------------------------------------------------ */
   :root{
-    --bg:#08070d;
-    --bg2:#0e0b18;
-    --panel:rgba(19,15,31,0.72);
-    --panel-solid:#130f1f;
-    --stroke:rgba(168,85,247,0.22);
-    --stroke-strong:rgba(168,85,247,0.45);
-    --text:#f4f1fb;
-    --muted:#948db2;
-    --violet:#a855f7;
-    --cyan:#22d3ee;
-    --magenta:#ec4899;
-    --gold:#ffe6a3;
-    --display:"SF Pro Display","Segoe UI",system-ui,-apple-system,sans-serif;
-    --mono:ui-monospace,"SF Mono","Cascadia Code","Roboto Mono",monospace;
+    --black:#000;
+    --ink:#f4f4f2;
+    --dim:#6b6b6b;
+    --dimmer:#3a3a3a;
+    --line:#1e1e1e;
+    --red:#ff2d16;
+    --sans:Futura,"Avenir Next","Century Gothic","Trebuchet MS",ui-sans-serif,system-ui,sans-serif;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Roboto Mono",monospace;
   }
-
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    font-family:var(--display);
-    color:var(--text);
-    background:
-      radial-gradient(1200px 700px at 78% -10%, rgba(168,85,247,0.18), transparent 60%),
-      radial-gradient(900px 600px at 12% 108%, rgba(34,211,238,0.12), transparent 55%),
-      linear-gradient(180deg,var(--bg2),var(--bg));
-    overflow:hidden;
+    margin:0;background:var(--black);color:var(--ink);
+    font-family:var(--sans);
     -webkit-font-smoothing:antialiased;
   }
+  /* min-height, not height: the stage takes the slack on a normal window, and
+     on a short one the page scrolls rather than crushing the stage to nothing */
+  .app{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
 
-  /* ---------- layout ---------- */
-  .app{
-    display:grid;
-    grid-template-rows:auto 1fr auto;
-    height:100dvh;
-  }
-
+  /* ---------- header ---------- */
   header{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:16px;
-    padding:16px 22px;
-    z-index:5;
+    display:flex;align-items:center;gap:20px;
+    padding:26px 34px 20px;
   }
-  .brand{display:flex;align-items:center;gap:12px}
-  .brand .mark{
-    width:34px;height:34px;border-radius:9px;
-    background:conic-gradient(from 210deg,var(--violet),var(--cyan),var(--magenta),var(--violet));
-    box-shadow:0 0 22px rgba(168,85,247,0.55), inset 0 0 12px rgba(255,255,255,0.25);
-    position:relative;
+  .mark{width:9px;height:36px;background:var(--ink);flex:none}   /* 1 : 4 */
+  h1{
+    margin:0;font-size:14px;font-weight:500;
+    letter-spacing:.60em;text-transform:uppercase;white-space:nowrap;
   }
-  .brand .mark::after{
-    content:"";position:absolute;inset:7px;border-radius:5px;
-    background:var(--bg);
-  }
-  .brand .mark::before{
-    content:"";position:absolute;inset:12px;border-radius:3px;
-    background:conic-gradient(from 30deg,var(--cyan),var(--violet),var(--gold),var(--cyan));
-    z-index:2;
-  }
-  .brand h1{
-    font-size:15px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;
-  }
-  .brand h1 span{color:var(--muted);font-weight:600}
+  h1 span{color:var(--dim);letter-spacing:.30em}
   .tagline{
-    font-family:var(--mono);font-size:11px;color:var(--muted);
-    letter-spacing:.04em;max-width:280px;text-align:right;line-height:1.4;
+    margin:0 0 0 auto;color:var(--dim);
+    font-size:10px;letter-spacing:.20em;text-transform:uppercase;text-align:right;
   }
 
   /* ---------- stage ---------- */
   .stage{
-    position:relative;
-    min-height:0;
-    display:flex;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;min-height:240px;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
   }
-  /* background preview swatch behind the (transparent) canvas */
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+  .stage.dragging canvas{cursor:grabbing}
+  .stage.busy{cursor:progress}
+  .stage.dragover{box-shadow:inset 0 0 0 1px var(--red)}
   #bgLayer{position:absolute;inset:0;z-index:0}
   #bgLayer.checker{
-    background:
-      linear-gradient(45deg,rgba(255,255,255,.06) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.06) 75%),
-      linear-gradient(45deg,rgba(255,255,255,.06) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.06) 75%);
-    background-size:26px 26px;background-position:0 0,13px 13px;
+    background-image:
+      linear-gradient(45deg,#111 25%,transparent 25%),
+      linear-gradient(-45deg,#111 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#111 75%),
+      linear-gradient(-45deg,transparent 75%,#111 75%);
+    background-size:22px 22px;
+    background-position:0 0,0 11px,11px -11px,-11px 0;
+    background-color:#000;
   }
-  canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
 
-  /* drop hint */
+  .readout{
+    position:absolute;left:20px;bottom:16px;z-index:6;pointer-events:none;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--dimmer);
+    text-transform:uppercase;opacity:0;transition:opacity .3s linear;
+  }
+  .readout.show{opacity:1}
+  .readout b{color:var(--dim);font-weight:400}
+
   .drophint{
-    position:absolute;z-index:2;pointer-events:none;
-    display:flex;flex-direction:column;align-items:center;gap:14px;
-    color:var(--muted);text-align:center;
-    opacity:0;transition:opacity .25s ease;
+    position:absolute;inset:0;z-index:5;display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:20px;
+    background:rgba(0,0,0,.82);pointer-events:none;
   }
-  .drophint.show{opacity:1}
-  .drophint .ring{
-    width:78px;height:78px;border-radius:50%;
-    border:1.5px dashed var(--stroke-strong);
-    display:flex;align-items:center;justify-content:center;
-    font-size:30px;color:var(--violet);
-  }
-  .drophint b{font-weight:700;letter-spacing:.02em;color:var(--text);font-size:15px}
-  .drophint small{font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+  .drophint.show{display:flex}
+  .drophint .ring{width:11px;height:44px;background:var(--ink)}
+  .drophint b{font-size:12px;font-weight:500;letter-spacing:.42em;text-transform:uppercase}
+  .drophint small{font-size:9.5px;letter-spacing:.20em;text-transform:uppercase;color:var(--dim)}
 
-  .dragover::after{
-    content:"";position:absolute;inset:14px;z-index:3;border-radius:20px;pointer-events:none;
-    border:2px dashed var(--cyan);
-    background:radial-gradient(circle at 50% 50%,rgba(34,211,238,.10),transparent 70%);
-  }
-
-  /* ---------- control dock ---------- */
-  .dock{
-    z-index:5;margin:0 auto 16px;width:min(1080px,calc(100% - 28px));
-    background:var(--panel);
-    -webkit-backdrop-filter:blur(18px) saturate(1.3);
-    backdrop-filter:blur(18px) saturate(1.3);
-    border:1px solid var(--stroke);
-    border-radius:18px;
-    box-shadow:0 24px 60px -24px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.05);
-    padding:16px 18px;
-  }
+  /* ---------- dock ---------- */
+  .dock{padding:24px 34px 30px}
   .dock-grid{
     display:grid;
-    grid-template-columns:minmax(180px,1fr) 2fr minmax(210px,auto);
-    gap:18px;align-items:stretch;
+    grid-template-columns:minmax(190px,1fr) 2.1fr minmax(230px,auto);
+    gap:34px;align-items:start;
   }
 
+  /* ---------- flat slabs ---------- */
   .btn{
-    font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.04em;
-    color:var(--text);cursor:pointer;border:1px solid var(--stroke-strong);
-    background:linear-gradient(180deg,rgba(168,85,247,.18),rgba(168,85,247,.05));
-    padding:11px 14px;border-radius:11px;text-transform:uppercase;
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    transition:transform .12s ease,box-shadow .2s ease,border-color .2s ease;
-    white-space:nowrap;
+    font-family:var(--sans);font-size:9.5px;font-weight:500;
+    letter-spacing:.26em;text-transform:uppercase;
+    color:var(--black);background:var(--ink);
+    border:0;border-radius:0;padding:13px 16px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    white-space:nowrap;transition:background .12s linear,color .12s linear;
   }
-  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px -10px rgba(168,85,247,.7);border-color:var(--violet)}
-  .btn:active{transform:translateY(0)}
-  .btn.ghost{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.12);color:var(--muted)}
-  .btn.ghost:hover{color:var(--text);border-color:rgba(255,255,255,.28);box-shadow:none}
+  .btn:hover{background:#fff}
+  .btn.ghost{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn.ghost:hover{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--dimmer)}
   .btn.wide{width:100%}
-  .btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:1px solid var(--red);outline-offset:2px}
+
+  #recDot{width:7px;height:7px;background:var(--red);display:none;flex:none}
+  .btn.recording{background:var(--red);color:var(--black)}
+  .btn.recording #recDot{display:block;background:var(--black);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
 
   .upzone{display:flex;flex-direction:column;gap:10px}
-  .upzone .hint{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.03em;line-height:1.5}
-
-  .sliders{
-    display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;align-content:center;
+  .upzone .hint{
+    margin:4px 0 0;font-family:var(--mono);font-size:9px;line-height:1.7;
+    letter-spacing:.08em;color:var(--dimmer);text-transform:uppercase;
   }
-  .ctrl{display:flex;flex-direction:column;gap:6px}
-  .ctrl .row{display:flex;justify-content:space-between;align-items:baseline}
-  .ctrl label{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:600}
-  .ctrl .val{font-family:var(--mono);font-size:11px;color:var(--cyan);font-variant-numeric:tabular-nums}
 
+  /* ---------- sliders ---------- */
+  .sliders{display:grid;grid-template-columns:1fr 1fr;gap:16px 34px}
+  .ctrl{display:flex;flex-direction:column;gap:9px}
+  .ctrl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .ctrl label{
+    font-size:9px;font-weight:500;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--dim);
+  }
+  .ctrl .val{
+    font-family:var(--mono);font-size:10px;color:var(--ink);
+    font-variant-numeric:tabular-nums;letter-spacing:.04em;
+  }
   input[type=range]{
-    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
-    background:linear-gradient(90deg,var(--violet),var(--cyan));
-    background-repeat:no-repeat;cursor:pointer;
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:1px;margin:0;padding:0;border:0;border-radius:0;
+    background-color:var(--dimmer);
+    background-image:linear-gradient(var(--ink),var(--ink));
+    background-repeat:no-repeat;
+    cursor:pointer;
   }
   input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
-    background:#fff;box-shadow:0 0 0 3px rgba(168,85,247,.35),0 2px 6px rgba(0,0,0,.5);
+    -webkit-appearance:none;appearance:none;
+    width:3px;height:15px;background:var(--ink);border:0;border-radius:0;
   }
   input[type=range]::-moz-range-thumb{
-    width:15px;height:15px;border:none;border-radius:50%;
-    background:#fff;box-shadow:0 0 0 3px rgba(168,85,247,.35);
+    width:3px;height:15px;background:var(--ink);border:0;border-radius:0;
   }
+  input[type=range]::-moz-range-track{background:transparent;height:1px}
 
-  .right-col{display:flex;flex-direction:column;gap:10px;justify-content:center}
-  .seg{display:flex;gap:5px}
+  /* ---------- segmented ---------- */
+  .right-col{display:flex;flex-direction:column;gap:9px}
+  .seg{display:flex;gap:1px;background:var(--line)}
+  .seg.wrap{flex-wrap:wrap}
   .seg .chip{
-    flex:1;font-family:var(--mono);font-size:10px;letter-spacing:.02em;
-    padding:7px 4px;border-radius:8px;cursor:pointer;text-align:center;
-    border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--muted);
-    transition:all .15s ease;text-transform:uppercase;
+    flex:1 1 0;min-width:0;
+    font-family:var(--sans);font-size:9px;font-weight:500;
+    letter-spacing:.18em;text-transform:uppercase;
+    color:var(--dim);background:var(--black);
+    border:0;border-radius:0;padding:11px 6px;cursor:pointer;
+    transition:color .12s linear,background .12s linear;
   }
-  .seg .chip[aria-pressed=true]{
-    color:var(--text);border-color:var(--stroke-strong);
-    background:linear-gradient(180deg,rgba(168,85,247,.22),rgba(34,211,238,.10));
+  .seg .chip:hover{color:var(--ink)}
+  .seg .chip[aria-pressed=true]{background:var(--ink);color:var(--black)}
+  .seg-label{
+    font-size:9px;font-weight:500;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--dimmer);
   }
-  .seg .chip:hover{color:var(--text)}
-  .seg-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:600}
-  .exports{display:flex;gap:8px}
-  .exports .btn{flex:1}
+  .exports{display:grid;grid-template-columns:1fr 1fr;gap:1px}
 
-  #recDot{width:8px;height:8px;border-radius:50%;background:var(--magenta);display:none;box-shadow:0 0 8px var(--magenta)}
-  .btn.recording #recDot{display:inline-block;animation:blink 1s steps(2) infinite}
-  @keyframes blink{50%{opacity:.2}}
-
+  /* ---------- toast ---------- */
   .toast{
-    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
-    background:var(--panel-solid);border:1px solid var(--stroke-strong);
-    color:var(--text);font-family:var(--mono);font-size:12px;letter-spacing:.02em;
-    padding:10px 16px;border-radius:10px;z-index:20;opacity:0;pointer-events:none;
-    transition:opacity .25s ease,transform .25s ease;box-shadow:0 12px 30px -12px rgba(0,0,0,.7);
-    max-width:80vw;text-align:center;
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,8px);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink);background:var(--black);box-shadow:inset 0 0 0 1px var(--dimmer);
+    padding:11px 18px;z-index:20;opacity:0;pointer-events:none;
+    transition:opacity .2s linear,transform .2s linear;max-width:80vw;text-align:center;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
-  @media (max-width:820px){
-    .dock-grid{grid-template-columns:1fr}
+  @media (max-width:900px){
+    /* the dock stacks to one column and roughly doubles in height; a locked
+       100dvh grid would hand that entire loss to the stage and collapse it */
+    .stage{min-height:56dvh}
+    .dock-grid{grid-template-columns:1fr;gap:26px}
     .tagline{display:none}
+    header{padding:20px 22px 16px}
+    .dock{padding:20px 22px 28px}
+  }
+  @media (max-width:520px){
+    .sliders{grid-template-columns:1fr}
+    .stage{min-height:46dvh}
   }
   @media (prefers-reduced-motion:reduce){
-    .btn{transition:none}
+    .btn,.chip{transition:none}
+    .btn.recording #recDot{animation:none}
   }
 </style>
 </head>
@@ -217,18 +202,19 @@
   <header>
     <div class="brand">
       <div class="mark" aria-hidden="true"></div>
-      <h1>AURA&nbsp;3D <span>· Logo Studio</span></h1>
+      <h1>PUFFERFISH <span>· a toy</span></h1>
     </div>
-    <p class="tagline">Drop a logo → spinning, glossy, aura-lit 3D on a transparent canvas. Drops into any site.</p>
+    <p class="tagline">Any image · a real 3D solid · transparent canvas</p>
   </header>
 
   <main class="stage" id="stage">
     <div id="bgLayer" class="checker"></div>
     <canvas id="gl"></canvas>
+    <div class="readout" id="readout"></div>
     <div class="drophint" id="drophint">
-      <div class="ring">⬡</div>
-      <b>Drop a logo or image</b>
-      <small>PNG with transparency looks best · or click Upload</small>
+      <div class="ring"></div>
+      <b>Drop any image</b>
+      <small>Logo · product shot · photo</small>
     </div>
   </main>
 
@@ -236,9 +222,16 @@
     <div class="dock-grid">
       <!-- upload -->
       <div class="upzone">
-        <button class="btn wide" id="uploadBtn">⬆ Upload logo</button>
-        <button class="btn ghost wide" id="pauseBtn">❚❚ Pause spin</button>
-        <p class="hint">Transparent PNG / SVG-as-PNG / any image. Everything runs on your device — nothing is uploaded.</p>
+        <button class="btn wide" id="uploadBtn">Upload</button>
+        <button class="btn ghost wide" id="pauseBtn">Pause</button>
+        <span class="seg-label">Shape</span>
+        <div class="seg wrap" id="shapeSeg" role="group" aria-label="Shape mode">
+          <button class="chip sm" data-shape="auto" aria-pressed="true">Auto</button>
+          <button class="chip sm" data-shape="relief" aria-pressed="false">Inflate</button>
+          <button class="chip sm" data-shape="sphere" aria-pressed="false">Sphere</button>
+          <button class="chip sm" data-shape="panel" aria-pressed="false">Panel</button>
+        </div>
+        <p class="hint">Drag to orbit. Runs entirely on your device.</p>
         <input type="file" id="file" accept="image/*" hidden />
       </div>
 
@@ -247,6 +240,18 @@
         <div class="ctrl">
           <div class="row"><label for="speed">Spin speed</label><span class="val" id="speedVal">0.35</span></div>
           <input type="range" id="speed" min="0" max="1.5" step="0.01" value="0.35" />
+        </div>
+        <div class="ctrl">
+          <div class="row"><label for="depth">Depth</label><span class="val" id="depthVal">1.00</span></div>
+          <input type="range" id="depth" min="0" max="2" step="0.01" value="1" />
+        </div>
+        <div class="ctrl">
+          <div class="row"><label for="relief">Relief detail</label><span class="val" id="reliefVal">0.25</span></div>
+          <input type="range" id="relief" min="0" max="1" step="0.01" value="0.25" />
+        </div>
+        <div class="ctrl">
+          <div class="row"><label for="cut">Cutout tolerance</label><span class="val" id="cutVal">0.45</span></div>
+          <input type="range" id="cut" min="0" max="1" step="0.01" value="0.45" />
         </div>
         <div class="ctrl">
           <div class="row"><label for="aura">Aura intensity</label><span class="val" id="auraVal">1.15</span></div>
@@ -261,28 +266,29 @@
           <input type="range" id="hue" min="0" max="360" step="1" value="262" />
         </div>
         <div class="ctrl">
-          <div class="row"><label for="thick">Thickness</label><span class="val" id="thickVal">0.06</span></div>
-          <input type="range" id="thick" min="0" max="0.25" step="0.005" value="0.06" />
-        </div>
-        <div class="ctrl">
           <div class="row"><label for="tilt">Tilt</label><span class="val" id="tiltVal">12°</span></div>
-          <input type="range" id="tilt" min="-30" max="30" step="1" value="12" />
+          <input type="range" id="tilt" min="-40" max="40" step="1" value="12" />
         </div>
       </div>
 
       <!-- right column -->
       <div class="right-col">
-        <span class="seg-label">Preview background</span>
+        <span class="seg-label">Material</span>
+        <div class="seg" id="matSeg" role="group" aria-label="Material">
+          <button class="chip" data-mat="aura" aria-pressed="true">Aura</button>
+          <button class="chip" data-mat="studio" aria-pressed="false">Studio</button>
+        </div>
+        <span class="seg-label">Backdrop</span>
         <div class="seg" id="bgSeg" role="group" aria-label="Preview background">
           <button class="chip" data-bg="checker" aria-pressed="true">Alpha</button>
           <button class="chip" data-bg="dark" aria-pressed="false">Dark</button>
           <button class="chip" data-bg="light" aria-pressed="false">Light</button>
           <button class="chip" data-bg="brand" aria-pressed="false">Brand</button>
         </div>
-        <span class="seg-label">Export (transparent)</span>
+        <span class="seg-label">Export · transparent</span>
         <div class="exports">
-          <button class="btn" id="pngBtn">◈ PNG frame</button>
-          <button class="btn" id="recBtn"><span id="recDot"></span>◉ WebM loop</button>
+          <button class="btn" id="pngBtn">PNG</button>
+          <button class="btn" id="recBtn"><span id="recDot"></span>WebM</button>
         </div>
       </div>
     </div>
@@ -293,24 +299,42 @@
 
 <script>
 "use strict";
-/* ============================================================
-   AURA 3D · Logo Studio — hand-written WebGL, zero dependencies
-   ============================================================ */
+/* ==================================================================
+   PUFFERFISH — a toy
+   Any image -> a real 3D solid. No dependencies, no build, no server.
+   Something I was messing around with, not a product.
+
+   The pipeline, per image:
+     1. matte      alpha channel if present, else flood-key the background
+     2. distance   exact euclidean distance transform of the silhouette
+     3. inflate    h(p) = max sqrt(dist(c)^2 - |c-p|^2) over all c
+                   (a circular silhouette inflates into an exact sphere)
+     4. mesh       front + back skins that meet at h=0 on the silhouette
+     5. light      real per-vertex normals, depth-tested, alpha preserved
+   ================================================================== */
 
 const canvas = document.getElementById('gl');
 const gl = canvas.getContext('webgl', {
-  alpha:true, premultipliedAlpha:true, antialias:true, preserveDrawingBuffer:true
+  alpha:true, premultipliedAlpha:true, antialias:true, depth:true, preserveDrawingBuffer:true
 });
 
 const toast = (msg)=>{
   const t=document.getElementById('toast');
   t.textContent=msg; t.classList.add('show');
-  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2200);
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2400);
 };
 
-if(!gl){
-  toast('WebGL is not available in this browser.');
-}
+if(!gl) toast('WebGL is not available in this browser.');
+
+const bigIndex = gl ? gl.getExtension('OES_element_index_uint') : null;
+
+/* ---------- state ---------- */
+const state={
+  speed:0.35, aura:1.15, gloss:0.85, hue:262, tilt:12,
+  depth:1, relief:0.25, cut:0.45,
+  material:'aura', shape:'auto',
+  paused:false, angle:0, spinPaused:false
+};
 
 /* ---------- tiny mat4 ---------- */
 const M = {
@@ -328,96 +352,142 @@ const M = {
   },
   translate(x,y,z){return [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1];},
   rotY(a){const c=Math.cos(a),s=Math.sin(a);return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1];},
-  rotX(a){const c=Math.cos(a),s=Math.sin(a);return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1];},
-  scale(x,y,z){return [x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1];}
+  rotX(a){const c=Math.cos(a),s=Math.sin(a);return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1];}
 };
 
 /* ---------- shader plumbing ---------- */
 function sh(type, src){
-  const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  const s=gl.createShader(type);
+  gl.shaderSource(s,src); gl.compileShader(s);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
   return s;
 }
 function prog(vs,fs){
   const p=gl.createProgram();
-  gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));
-  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.attachShader(p, sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER,fs));
   gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  // cache locations so the render loop never queries the driver
+  p.u=new Proxy({},{get:(c,n)=> n in c ? c[n] : (c[n]=gl.getUniformLocation(p,n))});
+  p.a=new Proxy({},{get:(c,n)=> n in c ? c[n] : (c[n]=gl.getAttribLocation(p,n))});
   return p;
 }
 
-const VERT = `
-attribute vec2 aPos;      // -1..1 quad
+/* ---------- object shaders ---------- */
+/*
+  aPos.xy  world position on the image plane
+  aPos.z   normalised signed height (-1..1), scaled by uDepth at draw time
+  aNrm     inflate mode: (dh/dx, dh/dy, faceSign)   direct mode: unit normal
+  Keeping height normalised means the Depth slider reshapes the solid --
+  geometry AND normals -- without rebuilding the mesh.
+*/
+const VERT_OBJ = `
+attribute vec3 aPos;
+attribute vec3 aNrm;
 attribute vec2 aUV;
 uniform mat4 uProj, uModel;
-uniform vec2 uHalf;       // half-size in world units (aspect fit)
-uniform float uScale;     // extra scale (aura ring)
-uniform float uZ;         // z offset (thickness layer)
-varying vec2 vUV;
-varying vec3 vN;          // rotated normal
-varying float vFace;      // +1 front, -1 back (sign of transformed z-normal)
+uniform float uDepth, uDirect;
+varying vec2 vUV; varying vec3 vN; varying vec3 vP;
 void main(){
-  vec3 pos = vec3(aPos * uHalf * uScale, uZ);
-  vec4 world = uModel * vec4(pos,1.0);
+  vec3 p = vec3(aPos.xy, aPos.z * uDepth);
+  vec4 world = uModel * vec4(p, 1.0);
   gl_Position = uProj * world;
-  // normal (0,0,1) transformed by model rotation (upper-left 3x3)
-  vec3 n = normalize((uModel * vec4(0.0,0.0,1.0,0.0)).xyz);
-  vN = n;
-  vFace = n.z;
+
+  vec3 n;
+  if(uDirect > 0.5){
+    // fitted primitive: scaling z by uDepth scales the normal by 1/uDepth
+    n = normalize(vec3(aNrm.x, aNrm.y, aNrm.z / max(uDepth, 0.004)));
+  } else {
+    // heightfield: surface is z = f * uDepth * h(x,y)
+    float f = aNrm.z;
+    n = normalize(vec3(-f * uDepth * aNrm.x, -f * uDepth * aNrm.y, f));
+  }
+  vN = (uModel * vec4(n, 0.0)).xyz;
+  vP = world.xyz;
   vUV = aUV;
 }
 `;
 
-/* logo pass: alpha-preserving, gloss sweep on top, fresnel rim */
-const FRAG_LOGO = `
+const FRAG_OBJ = `
 precision highp float;
-varying vec2 vUV; varying vec3 vN; varying float vFace;
+varying vec2 vUV; varying vec3 vN; varying vec3 vP;
 uniform sampler2D uTex;
-uniform float uTime, uGloss, uHue;
-uniform vec3 uV, uC; // violet, cyan tints
+uniform float uTime, uGloss, uHue, uMat;
+uniform vec3 uV, uC;
 vec3 hueShift(vec3 col, float h){
   const vec3 k = vec3(0.57735);
   float c=cos(h), s=sin(h);
   return col*c + cross(k,col)*s + k*dot(k,col)*(1.0-c);
 }
 void main(){
-  // back face samples mirrored so logo reads correctly from behind
-  vec2 uv = vUV;
-  if(vFace < 0.0) uv.x = 1.0 - uv.x;
-  vec4 tex = texture2D(uTex, uv);
-  if(tex.a < 0.003) discard;
-  vec3 col = tex.rgb;
+  vec4 tex = texture2D(uTex, vUV);
+  if(tex.a < 0.42) discard;                 // silhouette cut, sub-texel clean
+  vec3 albedo = tex.rgb;
 
-  // fresnel-ish edge glow — brightest as the card turns edge-on
-  float fres = pow(1.0 - abs(vFace), 3.0);
+  vec3 N = normalize(vN);
+  if(!gl_FrontFacing) N = -N;               // both skins drawn, no culling
+  vec3 V = normalize(-vP);
+
+  vec3 L1 = normalize(vec3(-0.42, 0.70, 0.86));   // key
+  vec3 L2 = normalize(vec3( 0.85,-0.28, 0.42));   // warm kicker
+  float d1 = max(dot(N,L1), 0.0);
+  float d2 = max(dot(N,L2), 0.0);
+  float ndv = max(dot(N,V), 0.0);
+  float fres = pow(1.0 - ndv, 3.0);
+
+  vec3 H1 = normalize(L1 + V);
+  vec3 H2 = normalize(L2 + V);
+  float sp1 = pow(max(dot(N,H1), 0.0), 68.0);
+  float sp2 = pow(max(dot(N,H2), 0.0), 22.0);
+
+  /* --- studio: reads as a real lit object --- */
+  vec3 studio = albedo * (0.26 + 0.92*d1 + 0.34*d2);
+  studio += vec3(1.0,0.98,0.94) * sp1 * uGloss * 1.10;
+  studio += vec3(1.0,0.90,0.80) * sp2 * uGloss * 0.22;
+  studio += mix(uV, uC, 0.5) * fres * 0.22;
+
+  /* --- aura: the studio's neon identity, now on real normals --- */
   vec3 rim = mix(uV, uC, 0.5 + 0.5*sin(uTime*0.6));
-  col += rim * fres * 0.9;
+  vec3 au = albedo * (0.55 + 0.55*d1 + 0.18*d2);
+  // a curved surface presents its rim everywhere at once, so the glow that
+  // suited a flat slab has to be pulled back hard here
+  au += rim * fres * 0.55;
+  float band = sin((vUV.x*1.3 + vUV.y*1.1)*3.14159 - uTime*1.4);
+  float sweep = smoothstep(0.55, 1.0, band) * (0.35 + 0.65*ndv);
+  au += (sweep*0.30 + sp1*0.55) * uGloss * vec3(1.0,0.98,0.92);
+  vec3 holo = hueShift(mix(uV,uC,vUV.y), uHue + uTime*0.15 + vUV.x*2.0);
+  au = mix(au, au*0.6 + holo*0.6, 0.12);
 
-  // gloss sweep — a moving diagonal laminate highlight, on top
-  float band = sin((uv.x*1.3 + uv.y*1.1)*3.14159 - uTime*1.4);
-  float sweep = smoothstep(0.55, 1.0, band);
-  float sheen = smoothstep(0.0,1.0, 0.5+0.5*sin((uv.x-uv.y)*4.0 - uTime));
-  col += (sweep*0.9 + sheen*0.15) * uGloss * vec3(1.0,0.98,0.92);
-
-  // faint holographic tint drift across the surface
-  vec3 holo = hueShift(mix(uV,uC,uv.y), uHue + uTime*0.15 + uv.x*2.0);
-  col = mix(col, col*0.6 + holo*0.6, 0.10 * tex.a);
-
-  float a = tex.a;
-  gl_FragColor = vec4(col * a, a); // premultiplied
+  vec3 col = mix(au, studio, uMat);
+  col = col * 1.28 / (1.0 + 0.28*col);      // soft shoulder: highlights roll
+                                            // off instead of clipping to white
+  float a = smoothstep(0.42, 0.72, tex.a);
+  gl_FragColor = vec4(col * a, a);          // premultiplied
 }
 `;
 
-/* aura pass: blurred, hue-cycling, pulsing glow behind the logo */
+/* ---------- aura glow (screen-facing card behind the object) ---------- */
+const VERT_QUAD = `
+attribute vec2 aPos; attribute vec2 aUV;
+uniform mat4 uProj, uModel;
+uniform vec2 uHalf; uniform float uScale, uZ;
+varying vec2 vUV; varying float vFace;
+void main(){
+  vec4 world = uModel * vec4(aPos * uHalf * uScale, uZ, 1.0);
+  gl_Position = uProj * world;
+  vFace = normalize((uModel * vec4(0.0,0.0,1.0,0.0)).xyz).z;
+  vUV = aUV;
+}
+`;
 const FRAG_AURA = `
 precision highp float;
-varying vec2 vUV;
+varying vec2 vUV; varying float vFace;
 uniform sampler2D uTex;
 uniform float uTime, uAura, uHue;
 uniform vec3 uV, uC, uM;
 void main(){
-  // ring-sample the alpha to fake a soft blur/bloom
+  // ring-sample the matte to fake a soft bloom
   float a = 0.0;
   const int N = 16;
   for(int i=0;i<N;i++){
@@ -429,123 +499,708 @@ void main(){
   }
   a /= float(N*3);
   a = pow(a, 1.4);
-  // holographic tint cycling with time + position
   float h = uHue*0.0174533;
-  vec3 c1 = uV, c2 = uC, c3 = uM;
-  float t = 0.5 + 0.5*sin(uTime*0.7 + vUV.x*4.0 + h);
+  float t  = 0.5 + 0.5*sin(uTime*0.7 + vUV.x*4.0 + h);
   float t2 = 0.5 + 0.5*sin(uTime*0.5 + vUV.y*4.0 - h);
-  vec3 tint = mix(mix(c1,c2,t), c3, t2*0.5);
+  vec3 tint = mix(mix(uV,uC,t), uM, t2*0.5);
   float pulse = 0.75 + 0.25*sin(uTime*1.3);
-  float glow = a * uAura * pulse;
+  // fade out as the card turns edge-on, or it shows as a hairline through
+  // the middle of a solid object
+  float glow = a * uAura * pulse * smoothstep(0.0, 0.28, abs(vFace));
   gl_FragColor = vec4(tint * glow, glow * 0.9);
 }
 `;
 
-let pLogo, pAura, quad;
+let pObj, pAura, quad;
 if(gl){
-  pLogo = prog(VERT, FRAG_LOGO);
-  pAura = prog(VERT, FRAG_AURA);
-
-  // unit quad (two triangles), positions -1..1, uv 0..1
+  pObj  = prog(VERT_OBJ,  FRAG_OBJ);
+  pAura = prog(VERT_QUAD, FRAG_AURA);
   const verts = new Float32Array([
-    -1,-1, 0,0,   1,-1, 1,0,   1,1, 1,1,
-    -1,-1, 0,0,   1,1, 1,1,   -1,1, 0,1
+    -1,-1, 0,1,   1,-1, 1,1,   1,1, 1,0,
+    -1,-1, 0,1,   1,1, 1,0,   -1,1, 0,0
   ]);
   quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
 
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied "over"
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // premultiplied "over"
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
   gl.disable(gl.CULL_FACE);
 }
 
-/* ---------- texture / default logo ---------- */
-let tex = gl ? gl.createTexture() : null;
-let imgAspect = 1;
+/* ==================================================================
+   IMAGE ANALYSIS
+   ================================================================== */
 
-function uploadTexture(source, aspect){
-  imgAspect = aspect;
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+const WORK = 320;          // analysis resolution (px on the long edge)
+
+/* --- lower envelope of parabolas (Felzenszwalb & Huttenlocher) ---
+   The whole geometry stage is two calls to this one routine.          */
+const EDT_INF = 1e10, EDT_SENT = 1e20;
+function edt1d(f, n, out, v, z){
+  let k = 0;
+  v[0] = 0; z[0] = -EDT_SENT; z[1] = EDT_SENT;
+  for(let q=1; q<n; q++){
+    let s = ((f[q] + q*q) - (f[v[k]] + v[k]*v[k])) / (2*q - 2*v[k]);
+    while(k > 0 && s <= z[k]){
+      k--;
+      s = ((f[q] + q*q) - (f[v[k]] + v[k]*v[k])) / (2*q - 2*v[k]);
+    }
+    k++; v[k] = q; z[k] = s; z[k+1] = EDT_SENT;
+  }
+  k = 0;
+  for(let q=0; q<n; q++){
+    while(z[k+1] < q) k++;
+    const d = q - v[k];
+    out[q] = d*d + f[v[k]];
+  }
+}
+
+/* generalised distance transform:  g(p) = min over c of f(c) + |c-p|^2
+   Separable, O(n), exact. Float64 throughout so the sentinel never eats
+   the +q*q term. */
+function gdt2d(f, w, h){
+  const g = Float64Array.from(f);
+  const m = Math.max(w,h);
+  const col = new Float64Array(m), out = new Float64Array(m);
+  const v = new Int32Array(m), z = new Float64Array(m+1);
+  for(let x=0; x<w; x++){
+    for(let y=0; y<h; y++) col[y] = g[y*w+x];
+    edt1d(col, h, out, v, z);
+    for(let y=0; y<h; y++) g[y*w+x] = out[y];
+  }
+  for(let y=0; y<h; y++){
+    const row = y*w;
+    for(let x=0; x<w; x++) col[x] = g[row+x];
+    edt1d(col, w, out, v, z);
+    for(let x=0; x<w; x++) g[row+x] = out[x];
+  }
+  return g;
+}
+
+/* Distance from every inside pixel to the nearest outside pixel.
+   The frame itself counts as outside, so a subject that runs off the
+   edge of the image is closed off there instead of inflating without bound. */
+function distanceField(mask, w, h){
+  const pw = w+2, ph = h+2;
+  const f = new Float64Array(pw*ph);
+  for(let y=0; y<h; y++) for(let x=0; x<w; x++)
+    f[(y+1)*pw + (x+1)] = mask[y*w+x] > 0.5 ? EDT_INF : 0;
+  const g = gdt2d(f, pw, ph);
+  const out = new Float32Array(w*h);
+  for(let y=0; y<h; y++) for(let x=0; x<w; x++)
+    out[y*w+x] = Math.sqrt(g[(y+1)*pw + (x+1)]);
+  return out;
+}
+
+/* --- inflation ----------------------------------------------------
+   Height is the upper envelope of every sphere that fits inside the
+   silhouette:
+
+       h(p) = max over c of sqrt( dist(c)^2 - |c-p|^2 )
+
+   Squared, that is a max-plus dilation by a paraboloid -- the exact
+   dual of the transform above -- so it is the same O(n) routine run
+   on -dist^2. A disc yields an exact sphere; a stroke of half-width w
+   yields an exact half-cylinder of radius w, so thin lettering stays a
+   low ridge instead of a noodle. No shape classification anywhere.
+   ------------------------------------------------------------------ */
+function inflate(dist, w, h){
+  const n = w*h;
+  const f = new Float64Array(n);
+  for(let i=0;i<n;i++){ const d = dist[i]; f[i] = -d*d; }
+  const g = gdt2d(f, w, h);
+  const H = new Float32Array(n);
+  for(let i=0;i<n;i++) H[i] = Math.sqrt(Math.max(0, -g[i]));
+  return H;
+}
+
+/* --- separable box blur, used for matte softening and relief high-pass --- */
+function boxBlur(src, w, h, r){
+  if(r < 1) return src.slice();
+  const tmp = new Float32Array(w*h), out = new Float32Array(w*h);
+  const norm = 1/(2*r+1);
+  for(let y=0;y<h;y++){
+    const row=y*w; let acc=0;
+    for(let x=-r; x<=r; x++) acc += src[row + Math.min(w-1, Math.max(0,x))];
+    for(let x=0;x<w;x++){
+      tmp[row+x] = acc*norm;
+      acc -= src[row + Math.min(w-1, Math.max(0, x-r))];
+      acc += src[row + Math.min(w-1, Math.max(0, x+r+1))];
+    }
+  }
+  for(let x=0;x<w;x++){
+    let acc=0;
+    for(let y=-r; y<=r; y++) acc += tmp[Math.min(h-1, Math.max(0,y))*w + x];
+    for(let y=0;y<h;y++){
+      out[y*w+x] = acc*norm;
+      acc -= tmp[Math.min(h-1, Math.max(0, y-r))*w + x];
+      acc += tmp[Math.min(h-1, Math.max(0, y+r+1))*w + x];
+    }
+  }
+  return out;
+}
+
+/* --- matte: alpha channel if the image has one, else key the background --- */
+function buildMatte(px, w, h, tol){
+  const n = w*h;
+  const mask = new Float32Array(n);
+
+  let soft = 0;
+  for(let i=0;i<n;i++) if(px[i*4+3] < 250) soft++;
+  if(soft > n*0.012){
+    for(let i=0;i<n;i++) mask[i] = px[i*4+3]/255;
+    return finishMatte(mask, w, h, 'alpha');
+  }
+
+  // reference colour = mean of the border ring
+  let r0=0,g0=0,b0=0,c0=0;
+  const seed=(x,y)=>{ const i=(y*w+x)*4; r0+=px[i]; g0+=px[i+1]; b0+=px[i+2]; c0++; };
+  for(let x=0;x<w;x++){ seed(x,0); seed(x,h-1); }
+  for(let y=0;y<h;y++){ seed(0,y); seed(w-1,y); }
+  r0/=c0; g0/=c0; b0/=c0;
+
+  const T  = 10 + tol*130;    // distance from the reference background colour
+  const Tl = 4  + tol*26;     // step-to-step distance, lets gradients propagate
+  const bg = new Uint8Array(n);
+  const q  = new Int32Array(n);
+  let qh=0, qt=0;
+
+  const push=(i)=>{ if(!bg[i]){ bg[i]=1; q[qt++]=i; } };
+  const near=(i, rr,gg,bb, t)=>{
+    const j=i*4, dr=px[j]-rr, dg=px[j+1]-gg, db=px[j+2]-bb;
+    return dr*dr+dg*dg+db*db < t*t;
+  };
+  for(let x=0;x<w;x++){
+    if(near(x, r0,g0,b0, T)) push(x);
+    if(near((h-1)*w+x, r0,g0,b0, T)) push((h-1)*w+x);
+  }
+  for(let y=0;y<h;y++){
+    if(near(y*w, r0,g0,b0, T)) push(y*w);
+    if(near(y*w+w-1, r0,g0,b0, T)) push(y*w+w-1);
+  }
+  while(qh < qt){
+    const i = q[qh++], x = i%w, y = (i/w)|0, j = i*4;
+    const cr=px[j], cg=px[j+1], cb=px[j+2];
+    for(let k=0;k<4;k++){
+      const nx = x + (k===0?1:k===1?-1:0);
+      const ny = y + (k===2?1:k===3?-1:0);
+      if(nx<0||ny<0||nx>=w||ny>=h) continue;
+      const ni = ny*w+nx;
+      if(bg[ni]) continue;
+      // follow a smooth gradient, or match the overall background colour
+      if(near(ni, cr,cg,cb, Tl) || near(ni, r0,g0,b0, T)) push(ni);
+    }
+  }
+  for(let i=0;i<n;i++) mask[i] = bg[i] ? 0 : 1;
+  return finishMatte(mask, w, h, 'keyed');
+}
+
+/* despeckle, then soften the edge by a texel so the silhouette anti-aliases */
+function finishMatte(mask, w, h, source){
+  const n = w*h;
+  const bin = new Uint8Array(n);
+  for(let i=0;i<n;i++) bin[i] = mask[i] > 0.5 ? 1 : 0;
+
+  // drop connected components smaller than 0.2% of the frame
+  const seen = new Uint8Array(n), q = new Int32Array(n);
+  const minArea = Math.max(24, n*0.002);
+  for(let s=0;s<n;s++){
+    if(!bin[s] || seen[s]) continue;
+    let qh=0, qt=0; q[qt++]=s; seen[s]=1;
+    while(qh<qt){
+      const i=q[qh++], x=i%w, y=(i/w)|0;
+      for(let k=0;k<4;k++){
+        const nx = x + (k===0?1:k===1?-1:0);
+        const ny = y + (k===2?1:k===3?-1:0);
+        if(nx<0||ny<0||nx>=w||ny>=h) continue;
+        const ni=ny*w+nx;
+        if(bin[ni] && !seen[ni]){ seen[ni]=1; q[qt++]=ni; }
+      }
+    }
+    if(qt < minArea) for(let i=0;i<qt;i++) bin[q[i]] = 0;
+  }
+
+  let area = 0, border = 0, borderHit = 0;
+  for(let i=0;i<n;i++) if(bin[i]) area++;
+  for(let x=0;x<w;x++){ border+=2; if(bin[x]) borderHit++; if(bin[(h-1)*w+x]) borderHit++; }
+  for(let y=0;y<h;y++){ border+=2; if(bin[y*w]) borderHit++; if(bin[y*w+w-1]) borderHit++; }
+
+  const cov = area/n, edgeFrac = borderHit/border;
+  const confident = cov > 0.012 && cov < 0.90 &&
+                    (source === 'alpha' ? edgeFrac < 0.60 : edgeFrac < 0.28);
+
+  const soft = new Float32Array(n);
+  for(let i=0;i<n;i++) soft[i] = bin[i];
+  const blurred = boxBlur(soft, w, h, 1);
+  for(let i=0;i<n;i++) soft[i] = Math.min(1, Math.max(0, blurred[i]*1.25 - 0.12));
+
+  return {mask:soft, bin, confident, source, coverage:cov};
+}
+
+/* how close is this silhouette to a disc? (IoU against the best-fit circle) */
+function circularity(bin, w, h){
+  let area=0, cx=0, cy=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    if(bin[y*w+x]){ area++; cx+=x; cy+=y; }
+  }
+  if(area < 32) return 0;
+  cx/=area; cy/=area;
+  const R = Math.sqrt(area/Math.PI);
+  let inter=0, uni=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const dx=x-cx, dy=y-cy;
+    const inC = dx*dx+dy*dy <= R*R ? 1 : 0;
+    const inM = bin[y*w+x] ? 1 : 0;
+    if(inC && inM) inter++;
+    if(inC || inM) uni++;
+  }
+  return uni ? inter/uni : 0;
+}
+
+/* bleed subject colour outward so bilinear filtering never samples background */
+function bleed(rgba, bin, w, h, passes){
+  let cur = new Uint8Array(bin);
+  for(let p=0; p<passes; p++){
+    const next = new Uint8Array(cur);
+    let grew = false;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const i = y*w+x;
+      if(cur[i]) continue;
+      let r=0,g=0,b=0,c=0;
+      for(let dy=-1; dy<=1; dy++) for(let dx=-1; dx<=1; dx++){
+        const nx=x+dx, ny=y+dy;
+        if(nx<0||ny<0||nx>=w||ny>=h) continue;
+        const j=ny*w+nx;
+        if(!cur[j]) continue;
+        r+=rgba[j*4]; g+=rgba[j*4+1]; b+=rgba[j*4+2]; c++;
+      }
+      if(c){ rgba[i*4]=r/c; rgba[i*4+1]=g/c; rgba[i*4+2]=b/c; next[i]=1; grew=true; }
+    }
+    cur = next;
+    if(!grew) break;
+  }
+}
+
+/* ==================================================================
+   GEOMETRY
+   ================================================================== */
+
+function sampleF(arr, w, h, fx, fy){
+  fx = Math.min(w-1.001, Math.max(0, fx));
+  fy = Math.min(h-1.001, Math.max(0, fy));
+  const x0=fx|0, y0=fy|0, tx=fx-x0, ty=fy-y0, i=y0*w+x0;
+  const a=arr[i], b=arr[i+1], c=arr[i+w], d=arr[i+w+1];
+  return a + (b-a)*tx + (c-a)*ty + (a-b-c+d)*tx*ty;
+}
+
+/*
+  Two skins over the silhouette. Height falls to zero at the outline, so
+  front and back meet there on their own -- no rim strip, no seam.
+*/
+function meshInflate(mask, Hn, w, h, hx, hy){
+  const G = bigIndex ? 220 : 176;
+  const NV = (G+1)*(G+1);
+  const verts = new Float32Array(NV*2*8);
+  const IdxArr = bigIndex ? Uint32Array : Uint16Array;
+  const idx = new IdxArr(G*G*12);
+
+  const wppx = (2*hx)/(w-1), wppy = (2*hy)/(h-1);
+  const mv = new Float32Array(NV);
+  let v = 0;
+
+  for(let j=0; j<=G; j++){
+    const uvV = 1 - j/G;
+    const py = uvV*(h-1);
+    const y  = (j/G*2 - 1)*hy;
+    for(let i=0; i<=G; i++){
+      const u = i/G, px = u*(w-1), x = (u*2-1)*hx;
+      const nd = j*(G+1)+i;
+
+      const hh = sampleF(Hn, w, h, px, py);
+      mv[nd] = sampleF(mask, w, h, px, py);
+
+      // world-space gradient of the normalised heightfield
+      const gx = (sampleF(Hn,w,h,px+1,py) - sampleF(Hn,w,h,px-1,py)) / (2*wppx);
+      const gy = -(sampleF(Hn,w,h,px,py+1) - sampleF(Hn,w,h,px,py-1)) / (2*wppy);
+
+      let o = nd*8;                       // front skin
+      verts[o]=x; verts[o+1]=y; verts[o+2]=hh;
+      verts[o+3]=gx; verts[o+4]=gy; verts[o+5]=1;
+      verts[o+6]=u; verts[o+7]=uvV;
+
+      o = (NV+nd)*8;                      // back skin
+      verts[o]=x; verts[o+1]=y; verts[o+2]=-hh;
+      verts[o+3]=gx; verts[o+4]=gy; verts[o+5]=-1;
+      verts[o+6]=u; verts[o+7]=uvV;
+      v++;
+    }
+  }
+
+  let n = 0;
+  for(let j=0; j<G; j++) for(let i=0; i<G; i++){
+    const a = j*(G+1)+i, b = a+1, c = a+G+1, d = c+1;
+    if(mv[a] < 0.3 && mv[b] < 0.3 && mv[c] < 0.3 && mv[d] < 0.3) continue;
+    idx[n++]=a; idx[n++]=b; idx[n++]=d;      // front, CCW seen from +z
+    idx[n++]=a; idx[n++]=d; idx[n++]=c;
+    const A=NV+a, B=NV+b, C=NV+c, D=NV+d;
+    idx[n++]=A; idx[n++]=D; idx[n++]=B;      // back, reversed
+    idx[n++]=A; idx[n++]=C; idx[n++]=D;
+  }
+  return {verts, idx: idx.subarray(0,n), count:n, direct:0};
+}
+
+/* Fitted sphere. The image is applied as an orthographic sphere map: seen
+   head-on it reproduces the photo exactly, the far side is its mirror, and
+   the two agree exactly on the silhouette -- so there is no seam and no pole
+   pinch, unlike an equirectangular wrap. */
+function meshSphere(R){
+  const SEG = 128, RING = 80;
+  const NV = (SEG+1)*(RING+1);
+  const verts = new Float32Array(NV*8);
+  const IdxArr = bigIndex ? Uint32Array : Uint16Array;
+  const idx = new IdxArr(SEG*RING*6);
+
+  for(let j=0; j<=RING; j++){
+    const phi = j/RING*Math.PI;
+    const sy = Math.cos(phi), sr = Math.sin(phi);
+    for(let i=0; i<=SEG; i++){
+      const th = i/SEG*Math.PI*2;
+      const sx = sr*Math.cos(th), sz = sr*Math.sin(th);
+      const o = (j*(SEG+1)+i)*8;
+      verts[o]=sx*R; verts[o+1]=sy*R; verts[o+2]=sz;   // z normalised, scaled by uDepth
+      verts[o+3]=sx; verts[o+4]=sy; verts[o+5]=sz*R;   // normal, pre-scaled for uDepth
+      // orthographic sphere map, inset slightly so the silhouette never
+      // samples the bled-out border of the crop
+      verts[o+6]=0.5 + 0.47*sx;
+      verts[o+7]=0.5 - 0.47*sy;
+    }
+  }
+  let n=0;
+  for(let j=0; j<RING; j++) for(let i=0; i<SEG; i++){
+    const a=j*(SEG+1)+i, b=a+1, c=a+SEG+1, d=c+1;
+    idx[n++]=a; idx[n++]=c; idx[n++]=d;
+    idx[n++]=a; idx[n++]=d; idx[n++]=b;
+  }
+  return {verts, idx: idx.subarray(0,n), count:n, direct:1};
+}
+
+/* a rounded card, for images with no subject to cut out */
+function panelMatte(w, h){
+  const n=w*h, mask=new Float32Array(n), bin=new Uint8Array(n);
+  const r = Math.min(w,h)*0.10;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const dx = Math.min(x, w-1-x), dy = Math.min(y, h-1-y);
+    let inside = 1;
+    if(dx < r && dy < r){
+      const ex = r-dx, ey = r-dy;
+      inside = Math.sqrt(ex*ex+ey*ey) <= r ? 1 : 0;
+    }
+    mask[y*w+x] = inside; bin[y*w+x] = inside;
+  }
+  return {mask, bin, confident:true, source:'panel', coverage:1};
+}
+
+/* ==================================================================
+   PIPELINE
+   ================================================================== */
+
+let srcImage = null;
+let geom = null;                      // {vbo, ibo, count, direct, trueDepth}
+let objTex = null, matteTex = null;
+let imgAspect = 1;
+let rebuildTimer = null;
+
+function srcSize(img){
+  return [img.width || img.naturalWidth, img.height || img.naturalHeight];
+}
+
+/* halve repeatedly before the final draw so big photos do not alias */
+function downscale(img, targetW, targetH){
+  let [sw, sh] = srcSize(img);
+  let cur = img;
+  while(sw > targetW*2 && sh > targetH*2){
+    const nw = Math.max(targetW, sw>>1), nh = Math.max(targetH, sh>>1);
+    const c = document.createElement('canvas'); c.width=nw; c.height=nh;
+    c.getContext('2d').drawImage(cur, 0, 0, nw, nh);
+    cur = c; sw = nw; sh = nh;
+  }
+  return cur;
+}
+
+/* upload from a canvas, optionally with mipmaps -- the sphere map compresses
+   the rim of the image enormously, and without minification filtering that
+   shows up as moire rings */
+function makeTextureEl(el, mip){
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  if(mip){
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  } else {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  }
+  return t;
+}
+
+function makeTexture(data, w, h){
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
 }
 
-// generative default so the stage is alive before an upload
+function uploadGeom(m, trueDepth){
+  if(geom){ gl.deleteBuffer(geom.vbo); gl.deleteBuffer(geom.ibo); }
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, m.verts, gl.STATIC_DRAW);
+  const ibo = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+  let maxX = 0, maxY = 0;
+  for(let i=0; i<m.verts.length; i+=8){
+    const ax = Math.abs(m.verts[i]), ay = Math.abs(m.verts[i+1]);
+    if(ax > maxX) maxX = ax;
+    if(ay > maxY) maxY = ay;
+  }
+  geom = {
+    vbo, ibo, count:m.count, direct:m.direct, trueDepth, maxX, maxY,
+    type: (m.idx instanceof Uint32Array) ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
+  };
+}
+
+const readout = document.getElementById('readout');
+function setReadout(mode, tris, source){
+  readout.textContent = '';
+  readout.innerHTML = 'shape <b>' + mode + '</b> · <b>' +
+    (tris >= 1000 ? (tris/1000).toFixed(0)+'k' : tris) + '</b> tris · matte <b>' + source + '</b>';
+  readout.classList.add('show');
+}
+
+function rebuild(){
+  if(!gl || !srcImage) return;
+  const stageEl = document.getElementById('stage');
+  stageEl.classList.add('busy');
+  try{
+    const [sw, sh] = srcSize(srcImage);
+    imgAspect = sw/sh;
+
+    let aw, ah;
+    if(imgAspect >= 1){ aw = WORK; ah = Math.max(16, Math.round(WORK/imgAspect)); }
+    else { ah = WORK; aw = Math.max(16, Math.round(WORK*imgAspect)); }
+
+    const small = downscale(srcImage, aw, ah);
+    const c = document.createElement('canvas'); c.width=aw; c.height=ah;
+    const cx = c.getContext('2d', {willReadFrequently:true});
+    cx.clearRect(0,0,aw,ah);
+    cx.drawImage(small, 0, 0, aw, ah);
+    const px = cx.getImageData(0,0,aw,ah).data;
+    const n = aw*ah;
+
+    let m = buildMatte(px, aw, ah, state.cut);
+    let mode = state.shape;
+    const circ = m.confident ? circularity(m.bin, aw, ah) : 0;
+    if(mode === 'auto'){
+      mode = !m.confident ? 'panel' : (circ > 0.86 ? 'sphere' : 'relief');
+    }
+    if(mode === 'panel' || (mode !== 'sphere' && !m.confident && state.shape !== 'relief')){
+      if(mode !== 'relief'){ m = panelMatte(aw, ah); mode = 'panel'; }
+    }
+
+    // colour plate: subject colour bled outward so filtering never grabs background
+    const plate = new Uint8Array(n*4);
+    plate.set(px);
+    bleed(plate, m.bin, aw, ah, 12);
+
+    // full-frame matte texture — drives the aura bloom and the relief silhouette
+    const full = new Uint8Array(n*4);
+    for(let i=0;i<n;i++){
+      full[i*4]   = plate[i*4];
+      full[i*4+1] = plate[i*4+1];
+      full[i*4+2] = plate[i*4+2];
+      full[i*4+3] = Math.round(m.mask[i]*255);
+    }
+    if(matteTex) gl.deleteTexture(matteTex);
+    matteTex = makeTexture(full, aw, ah);
+
+    const base = 1.15;
+    const hx = imgAspect >= 1 ? base : base*imgAspect;
+    const hy = imgAspect >= 1 ? base/imgAspect : base;
+    const wppx = (2*hx)/(aw-1);
+
+    if(mode === 'sphere'){
+      // crop to the subject and fill it solid — the sphere defines the silhouette
+      let x0=aw, y0=ah, x1=-1, y1=-1;
+      for(let y=0;y<ah;y++) for(let x=0;x<aw;x++) if(m.bin[y*aw+x]){
+        if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      }
+      if(x1 < x0){ x0=0; y0=0; x1=aw-1; y1=ah-1; }
+      const cw = x1-x0+1, ch = y1-y0+1;
+      const crop = new Uint8ClampedArray(cw*ch*4);
+      for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){
+        const s=((y+y0)*aw + (x+x0))*4, d=(y*cw+x)*4;
+        crop[d]=plate[s]; crop[d+1]=plate[s+1]; crop[d+2]=plate[s+2]; crop[d+3]=255;
+      }
+      const cc = document.createElement('canvas'); cc.width=cw; cc.height=ch;
+      cc.getContext('2d').putImageData(new ImageData(crop, cw, ch), 0, 0);
+      const POT = 256;                       // square + power of two, so mipmaps work
+      const sq = document.createElement('canvas'); sq.width=sq.height=POT;
+      const sqx = sq.getContext('2d');
+      sqx.imageSmoothingQuality = 'high';
+      sqx.drawImage(cc, 0, 0, POT, POT);
+      if(objTex && objTex !== matteTex) gl.deleteTexture(objTex);
+      objTex = makeTextureEl(sq, true);
+
+      const R = Math.min(cw, ch) * 0.5 * wppx;
+      const mesh = meshSphere(R);
+      uploadGeom(mesh, R);
+      setReadout('sphere', mesh.count/3 | 0, m.source);
+    } else {
+      if(objTex && objTex !== matteTex) gl.deleteTexture(objTex);
+      objTex = matteTex;
+
+      const dist = distanceField(m.mask, aw, ah);
+      let dmax = 0;
+      for(let i=0;i<n;i++) if(dist[i] > dmax) dmax = dist[i];
+      if(dmax < 1) dmax = 1;
+
+      const H = inflate(dist, aw, ah);
+
+      if(state.relief > 0){
+        const lum = new Float32Array(n);
+        for(let i=0;i<n;i++) lum[i] = (0.299*px[i*4] + 0.587*px[i*4+1] + 0.114*px[i*4+2])/255;
+        const lo = boxBlur(lum, aw, ah, Math.max(2, Math.round(WORK/26)));
+        for(let i=0;i<n;i++){
+          const taper = Math.min(1, dist[i]/3);      // keep the outline pinned at zero
+          H[i] = Math.max(0, H[i] + state.relief*(lum[i]-lo[i])*dmax*0.55*taper);
+        }
+      }
+
+      const Hs = boxBlur(H, aw, ah, 1);
+      const Hn = new Float32Array(n);
+      for(let i=0;i<n;i++) Hn[i] = m.mask[i] > 0.4 ? Hs[i]/dmax : 0;
+
+      const mesh = meshInflate(m.mask, Hn, aw, ah, hx, hy);
+      let trueDepth = dmax * wppx;
+      if(mode === 'panel') trueDepth *= 0.35;
+      uploadGeom(mesh, trueDepth);
+      setReadout(mode === 'panel' ? 'panel' : 'inflate', mesh.count/3 | 0, m.source);
+    }
+  } catch(err){
+    console.error(err);
+    toast('Could not build geometry from that image.');
+  } finally {
+    stageEl.classList.remove('busy');
+  }
+}
+
+function queueRebuild(){
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(rebuild, 130);
+}
+
+/* generative default so the stage is alive before an upload */
 function makeDefaultLogo(){
   const s=512, c=document.createElement('canvas'); c.width=c.height=s;
   const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,s,s);
   g.addColorStop(0,'#c084fc'); g.addColorStop(0.5,'#22d3ee'); g.addColorStop(1,'#ec4899');
-  // hexagon
   x.beginPath();
   for(let i=0;i<6;i++){
     const a=Math.PI/3*i - Math.PI/2, R=150;
-    const px=s/2+R*Math.cos(a), py=s/2+R*Math.sin(a);
-    i?x.lineTo(px,py):x.moveTo(px,py);
+    const pxx=s/2+R*Math.cos(a), pyy=s/2+R*Math.sin(a);
+    i?x.lineTo(pxx,pyy):x.moveTo(pxx,pyy);
   }
   x.closePath();
-  x.lineWidth=22; x.strokeStyle=g; x.shadowColor='#a855f7'; x.shadowBlur=30; x.stroke();
-  x.shadowBlur=0;
+  x.lineWidth=26; x.strokeStyle=g; x.stroke();
   x.fillStyle='#f4f1fb'; x.font='800 130px "SF Pro Display",system-ui,sans-serif';
   x.textAlign='center'; x.textBaseline='middle';
   x.fillText('A3D', s/2, s/2+6);
-  if(gl) uploadTexture(c, 1);
+  return c;
 }
-if(gl) makeDefaultLogo();
 
-function loadImageFile(file){
+async function loadImageFile(file){
   if(!file || !file.type.startsWith('image/')){ toast('That file isn’t an image.'); return; }
-  const url=URL.createObjectURL(file);
-  const im=new Image();
-  im.onload=()=>{
-    uploadTexture(im, im.naturalWidth/im.naturalHeight);
-    URL.revokeObjectURL(url);
-    document.getElementById('drophint').classList.remove('show');
-    toast('Loaded · '+file.name);
-  };
-  im.onerror=()=>{ toast('Could not read that image.'); URL.revokeObjectURL(url); };
-  im.src=url;
+  let img = null;
+  try{
+    // from-image honours EXIF rotation on phone photos; GIFs decode to frame 1
+    img = await createImageBitmap(file, {imageOrientation:'from-image'});
+  }catch(_){
+    try{
+      img = await new Promise((res, rej)=>{
+        const u = URL.createObjectURL(file), im = new Image();
+        im.onload = ()=>{ URL.revokeObjectURL(u); res(im); };
+        im.onerror = ()=>{ URL.revokeObjectURL(u); rej(new Error('decode')); };
+        im.src = u;
+      });
+    }catch(e){ toast('Could not read that image.'); return; }
+  }
+  const [w,h] = srcSize(img);
+  if(!w || !h){ toast('Could not read that image.'); return; }
+  srcImage = img;
+  document.getElementById('drophint').classList.remove('show');
+  rebuild();
+  toast('Loaded · ' + file.name);
 }
 
-/* ---------- controls / state ---------- */
-const state={ speed:0.35, aura:1.15, gloss:0.85, hue:262, thick:0.06, tilt:12, paused:false, angle:0 };
-const bind=(id, key, fmt)=>{
+/* ==================================================================
+   CONTROLS
+   ================================================================== */
+
+const bind=(id, key, fmt, rebuilds)=>{
   const el=document.getElementById(id), out=document.getElementById(id+'Val');
   const paint=()=>{
-    const min=+el.min,max=+el.max;
+    const min=+el.min, max=+el.max;
     el.style.backgroundSize=((el.value-min)/(max-min)*100)+'% 100%';
     if(out) out.textContent=fmt(el.value);
   };
-  el.addEventListener('input',()=>{ state[key]=+el.value; paint(); });
+  el.addEventListener('input',()=>{ state[key]=+el.value; paint(); if(rebuilds) queueRebuild(); });
   paint();
 };
 bind('speed','speed',v=>(+v).toFixed(2));
+bind('depth','depth',v=>(+v).toFixed(2));
+bind('relief','relief',v=>(+v).toFixed(2), true);
+bind('cut','cut',v=>(+v).toFixed(2), true);
 bind('aura','aura',v=>(+v).toFixed(2));
 bind('gloss','gloss',v=>(+v).toFixed(2));
 bind('hue','hue',v=>Math.round(v)+'°');
-bind('thick','thick',v=>(+v).toFixed(3));
 bind('tilt','tilt',v=>Math.round(v)+'°');
+
+const tiltEl = document.getElementById('tilt'), tiltOut = document.getElementById('tiltVal');
 
 document.getElementById('uploadBtn').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=e=>{ if(e.target.files[0]) loadImageFile(e.target.files[0]); };
 const pauseBtn=document.getElementById('pauseBtn');
 pauseBtn.onclick=()=>{
   state.paused=!state.paused;
-  pauseBtn.innerHTML=state.paused?'▶ Resume spin':'❚❚ Pause spin';
+  pauseBtn.textContent=state.paused?'Resume':'Pause';
 };
 
-// background preview swatch (canvas stays transparent — this only proves it blends)
+const segPick=(id, attr, fn)=>{
+  document.getElementById(id).addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    [...e.currentTarget.children].forEach(c=>c.setAttribute('aria-pressed', c===b));
+    fn(b.dataset[attr]);
+  });
+};
+segPick('shapeSeg','shape', v=>{ state.shape=v; rebuild(); });
+segPick('matSeg','mat', v=>{ state.material=v; });
+
 const bgLayer=document.getElementById('bgLayer');
-document.getElementById('bgSeg').addEventListener('click',e=>{
-  const b=e.target.closest('.chip'); if(!b) return;
-  [...e.currentTarget.children].forEach(c=>c.setAttribute('aria-pressed', c===b));
-  const mode=b.dataset.bg;
+segPick('bgSeg','bg', mode=>{
   bgLayer.className = mode==='checker' ? 'checker' : '';
   bgLayer.style.background =
     mode==='dark' ? '#0b0b0f' :
@@ -553,9 +1208,8 @@ document.getElementById('bgSeg').addEventListener('click',e=>{
     mode==='brand'? 'linear-gradient(135deg,#1a0b2e,#0e2a3a)' : '';
 });
 
-// drag & drop anywhere on the stage
+/* drag & drop anywhere on the stage */
 const stage=document.getElementById('stage'), drophint=document.getElementById('drophint');
-if(gl && tex) drophint.classList.remove('show');
 ['dragenter','dragover'].forEach(ev=>stage.addEventListener(ev,e=>{
   e.preventDefault(); stage.classList.add('dragover'); drophint.classList.add('show');
 }));
@@ -563,15 +1217,33 @@ if(gl && tex) drophint.classList.remove('show');
   e.preventDefault();
   if(ev==='drop'||!stage.contains(e.relatedTarget)){ stage.classList.remove('dragover'); drophint.classList.remove('show'); }
 }));
-stage.addEventListener('drop',e=>{
-  const f=e.dataTransfer.files[0];
-  if(f) loadImageFile(f);
-});
-// paste an image straight from clipboard
+stage.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadImageFile(f); });
 window.addEventListener('paste',e=>{
   const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
   if(it) loadImageFile(it.getAsFile());
 });
+
+/* drag to orbit — the fastest way to see that it really is a solid */
+let drag=null;
+stage.addEventListener('pointerdown', e=>{
+  if(e.target.closest('.chip,.btn,input')) return;
+  drag={x:e.clientX, y:e.clientY};
+  stage.classList.add('dragging');
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  drag.x=e.clientX; drag.y=e.clientY;
+  state.angle += dx*0.012;
+  state.tilt = Math.max(-40, Math.min(40, state.tilt + dy*0.25));
+  tiltEl.value = state.tilt;
+  tiltEl.style.backgroundSize = ((state.tilt - (-40))/80*100)+'% 100%';
+  tiltOut.textContent = Math.round(state.tilt)+'°';
+});
+['pointerup','pointercancel'].forEach(ev=>stage.addEventListener(ev, ()=>{
+  drag=null; stage.classList.remove('dragging');
+}));
 
 /* ---------- resize ---------- */
 function resize(){
@@ -581,83 +1253,137 @@ function resize(){
 }
 window.addEventListener('resize',resize); resize();
 
-/* ---------- render loop ---------- */
+/* ==================================================================
+   RENDER
+   ================================================================== */
+
 const VIOLET=[0.66,0.33,0.97], CYAN=[0.13,0.83,0.93], MAG=[0.925,0.286,0.6];
 let last=performance.now();
 
-function drawQuad(p, half, scale, z){
-  const loc=n=>gl.getAttribLocation(p,n);
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  const ap=loc('aPos'), au=loc('aUV');
-  gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap,2,gl.FLOAT,false,16,0);
-  gl.enableVertexAttribArray(au); gl.vertexAttribPointer(au,2,gl.FLOAT,false,16,8);
-  gl.uniform2f(gl.getUniformLocation(p,'uHalf'), half[0], half[1]);
-  gl.uniform1f(gl.getUniformLocation(p,'uScale'), scale);
-  gl.uniform1f(gl.getUniformLocation(p,'uZ'), z);
-  gl.drawArrays(gl.TRIANGLES,0,6);
-}
-
 function frame(now){
-  if(!gl){ return; }
+  if(!gl) return;
   const dt=Math.min((now-last)/1000, 0.05); last=now;
-  if(!state.paused) state.angle += dt * state.speed;
+  if(!state.paused && !drag) state.angle += dt*state.speed;
 
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.clearColor(0,0,0,0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.clearDepth(1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  if(!geom){ requestAnimationFrame(frame); return; }
 
   const aspect=canvas.width/canvas.height;
   const proj=M.perspective(35*Math.PI/180, aspect, 0.1, 100);
-
-  // aspect-fit half extents
   const base=1.15;
   const half = imgAspect>=1 ? [base, base/imgAspect] : [base*imgAspect, base];
 
+  // Pull the camera back far enough that the solid always fits, whatever the
+  // stage aspect and however far it is inflated. Worst case is side-on, where
+  // the depth swings into the horizontal extent AND the near face magnifies by
+  // dist/(dist - zv). Adding zv is exactly that correction: a plain tan() fit
+  // treats the object as flat and clips a deep one as it turns.
+  const tanH = Math.tan(35*Math.PI/180/2);
+  const zW = state.depth*geom.trueDepth;
+  const tr = state.tilt*Math.PI/180, ct = Math.abs(Math.cos(tr)), st = Math.abs(Math.sin(tr));
+
+  // A fitted primitive is a solid of revolution, so spinning never widens it.
+  // An inflated mesh is bounded by its box, whose corner swings out to hypot().
+  const objR = geom.direct ? Math.max(geom.maxX, zW) : Math.hypot(geom.maxX, zW);
+  const objY = geom.maxY*ct + objR*st;
+  const auX = half[0]*1.22, auY = half[1]*1.22;   // the glow card
+  const auZ = geom.direct ? 0 : auX;              // billboarded, or spinning with it
+
+  // Fit each element separately and take the max: the glow card is billboarded
+  // in primitive mode, so charging it the object's near-face offset would push
+  // the camera back for nothing.
+  const fit = (rx, ry, z) => Math.max(ry/tanH, rx/(tanH*aspect)) + z;
+  const dist = Math.max(2.6, Math.max(fit(objR, objY, objR),
+                                      fit(auX, auY*ct + auZ*st, auZ)) * 1.02);
+
   const bob=Math.sin(now/1000*0.8)*0.05;
-  let model=M.translate(0, bob, -3.4);
+  let model=M.translate(0, bob, -dist);
   model=M.mul(model, M.rotX(state.tilt*Math.PI/180));
   model=M.mul(model, M.rotY(state.angle));
-
   const t=now/1000;
 
-  // 1) aura glow behind
+  /* 1 — aura glow, behind everything, no depth interaction */
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  // A fitted primitive has a rotation-invariant silhouette, so its glow is
+  // billboarded and never fades; an inflated shape's glow turns with it.
+  const auraModel = geom.direct ? M.translate(0, bob, -dist) : model;
   gl.useProgram(pAura);
-  gl.uniformMatrix4fv(gl.getUniformLocation(pAura,'uProj'),false,proj);
-  gl.uniformMatrix4fv(gl.getUniformLocation(pAura,'uModel'),false,model);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.uniform1i(gl.getUniformLocation(pAura,'uTex'),0);
-  gl.uniform1f(gl.getUniformLocation(pAura,'uTime'),t);
-  gl.uniform1f(gl.getUniformLocation(pAura,'uAura'),state.aura);
-  gl.uniform1f(gl.getUniformLocation(pAura,'uHue'),state.hue);
-  gl.uniform3fv(gl.getUniformLocation(pAura,'uV'),VIOLET);
-  gl.uniform3fv(gl.getUniformLocation(pAura,'uC'),CYAN);
-  gl.uniform3fv(gl.getUniformLocation(pAura,'uM'),MAG);
-  drawQuad(pAura, half, 1.22, -0.02);
+  gl.uniformMatrix4fv(pAura.u.uProj,false,proj);
+  gl.uniformMatrix4fv(pAura.u.uModel,false,auraModel);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, matteTex);
+  gl.uniform1i(pAura.u.uTex,0);
+  gl.uniform1f(pAura.u.uTime,t);
+  gl.uniform1f(pAura.u.uAura,state.aura);
+  gl.uniform1f(pAura.u.uHue,state.hue);
+  gl.uniform3fv(pAura.u.uV,VIOLET);
+  gl.uniform3fv(pAura.u.uC,CYAN);
+  gl.uniform3fv(pAura.u.uM,MAG);
+  gl.uniform2f(pAura.u.uHalf, half[0], half[1]);
+  gl.uniform1f(pAura.u.uScale, 1.22);
+  gl.uniform1f(pAura.u.uZ, -0.02);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.enableVertexAttribArray(pAura.a.aPos);
+  gl.vertexAttribPointer(pAura.a.aPos,2,gl.FLOAT,false,16,0);
+  gl.enableVertexAttribArray(pAura.a.aUV);
+  gl.vertexAttribPointer(pAura.a.aUV,2,gl.FLOAT,false,16,8);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.disableVertexAttribArray(pAura.a.aPos);
+  gl.disableVertexAttribArray(pAura.a.aUV);
 
-  // 2) logo slab — back then front for a hint of thickness
-  gl.useProgram(pLogo);
-  gl.uniformMatrix4fv(gl.getUniformLocation(pLogo,'uProj'),false,proj);
-  gl.uniformMatrix4fv(gl.getUniformLocation(pLogo,'uModel'),false,model);
-  gl.uniform1i(gl.getUniformLocation(pLogo,'uTex'),0);
-  gl.uniform1f(gl.getUniformLocation(pLogo,'uTime'),t);
-  gl.uniform1f(gl.getUniformLocation(pLogo,'uGloss'),state.gloss);
-  gl.uniform1f(gl.getUniformLocation(pLogo,'uHue'),state.hue*0.0174533);
-  gl.uniform3fv(gl.getUniformLocation(pLogo,'uV'),VIOLET);
-  gl.uniform3fv(gl.getUniformLocation(pLogo,'uC'),CYAN);
-  const th=state.thick;
-  drawQuad(pLogo, half, 1.0, -th);
-  drawQuad(pLogo, half, 1.0,  th);
+  /* 2 — the solid itself */
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.useProgram(pObj);
+  gl.uniformMatrix4fv(pObj.u.uProj,false,proj);
+  gl.uniformMatrix4fv(pObj.u.uModel,false,model);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, objTex);
+  gl.uniform1i(pObj.u.uTex,0);
+  gl.uniform1f(pObj.u.uTime,t);
+  gl.uniform1f(pObj.u.uGloss,state.gloss);
+  gl.uniform1f(pObj.u.uHue,state.hue*0.0174533);
+  gl.uniform1f(pObj.u.uMat, state.material==='studio' ? 1 : 0);
+  gl.uniform1f(pObj.u.uDirect, geom.direct);
+  gl.uniform1f(pObj.u.uDepth, Math.max(0.004, state.depth*geom.trueDepth));
+  gl.uniform3fv(pObj.u.uV,VIOLET);
+  gl.uniform3fv(pObj.u.uC,CYAN);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, geom.vbo);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, geom.ibo);
+  const S=32;
+  gl.enableVertexAttribArray(pObj.a.aPos); gl.vertexAttribPointer(pObj.a.aPos,3,gl.FLOAT,false,S,0);
+  gl.enableVertexAttribArray(pObj.a.aNrm); gl.vertexAttribPointer(pObj.a.aNrm,3,gl.FLOAT,false,S,12);
+  gl.enableVertexAttribArray(pObj.a.aUV);  gl.vertexAttribPointer(pObj.a.aUV, 2,gl.FLOAT,false,S,24);
+  gl.drawElements(gl.TRIANGLES, geom.count, geom.type, 0);
+
+  // Leave no attribute array enabled: a rebuild deletes these buffers, and the
+  // next frame's aura pass would otherwise draw against a dangling binding.
+  gl.disableVertexAttribArray(pObj.a.aPos);
+  gl.disableVertexAttribArray(pObj.a.aNrm);
+  gl.disableVertexAttribArray(pObj.a.aUV);
 
   requestAnimationFrame(frame);
 }
-if(gl) requestAnimationFrame(frame);
 
-/* ---------- exports ---------- */
+if(gl){
+  srcImage = makeDefaultLogo();
+  rebuild();
+  drophint.classList.remove('show');
+  requestAnimationFrame(frame);
+}
+
+/* ==================================================================
+   EXPORT (transparent)
+   ================================================================== */
 document.getElementById('pngBtn').onclick=()=>{
   canvas.toBlob(b=>{
     if(!b){ toast('Export failed.'); return; }
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(b); a.download='aura3d-logo.png'; a.click();
+    a.href=URL.createObjectURL(b); a.download='pufferfish.png'; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     toast('Saved transparent PNG frame.');
   },'image/png');
@@ -678,12 +1404,11 @@ recBtn.onclick=()=>{
   recorder.onstop=()=>{
     const blob=new Blob(chunks,{type:mime});
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob); a.download='aura3d-logo.webm'; a.click();
+    a.href=URL.createObjectURL(blob); a.download='pufferfish.webm'; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     recBtn.classList.remove('recording'); recorder=null;
     toast('Saved WebM loop (transparent in Chromium).');
   };
-  // capture one full rotation for a clean loop
   const dur=Math.max(2, (2*Math.PI/Math.max(state.speed,0.05)))*1000;
   recorder.start();
   recBtn.classList.add('recording');
